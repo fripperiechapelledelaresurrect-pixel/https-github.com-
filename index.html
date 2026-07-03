@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comptoir Familial — Recherche de produits</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="logo.png">
+</head>
+<body>
+
+<!-- Écran de chargement -->
+<div class="loading-overlay" id="loadingOverlay">
+  <img src="logo.png" alt="Chargement">
+  <p>Connexion à Google Sheets...</p>
+</div>
+
+<!-- Barre supérieure -->
+<div class="topbar">
+  <img id="logoImgTop" src="" alt="Logo">
+  <div class="brand-name">Comptoir Familial</div>
+  <div class="spacer"></div>
+  <div class="employee-tag" id="employeeTag" title="Cliquer pour changer de nom"></div>
+  <button id="btnAdminLogin">🔒 Administrateur</button>
+  <button id="btnAdminLogout" class="primary" style="display:none;">↩ Quitter le mode admin</button>
+</div>
+
+<div class="container">
+
+  <!-- ===================== VUE EMPLOYÉ ===================== -->
+  <div id="employeeView">
+    <div class="search-hero">
+      <div class="search-bar-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Chercher un produit... (ex: velo, glissade, chemise)" autocomplete="off">
+        <div class="autocomplete-list" id="autocompleteList"></div>
+      </div>
+      <div class="recent-searches" id="recentSearches"></div>
+    </div>
+
+    <div class="filters-row" id="categoryChips"></div>
+    <div class="count-line" id="resultsCountLine"></div>
+    <div class="product-grid" id="resultsGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="big">🗂️</div>
+      Aucun produit trouvé.
+    </div>
+  </div>
+
+  <!-- ===================== VUE ADMINISTRATEUR ===================== -->
+  <div id="adminView" style="display:none;">
+    <div class="admin-tabs">
+      <div class="admin-tab active" data-tab="dashboard">📊 Tableau de bord</div>
+      <div class="admin-tab" data-tab="products">🏷️ Produits</div>
+      <div class="admin-tab" data-tab="searchHistory">🔍 Historique recherches</div>
+      <div class="admin-tab" data-tab="modHistory">📜 Historique modifications</div>
+    </div>
+
+    <!-- Tableau de bord -->
+    <div class="admin-view active" id="adminView-dashboard">
+      <div class="stat-cards" id="dashStatCards"></div>
+      <div class="dashboard-columns">
+        <div class="panel"><h3>Recherches populaires aujourd'hui</h3><ul class="panel-list" id="dashTopToday"></ul></div>
+        <div class="panel"><h3>Recherches par employé</h3><ul class="panel-list" id="dashByEmployee"></ul></div>
+      </div>
+      <div class="dashboard-columns">
+        <div class="panel"><h3>Top recherches (tout temps)</h3><div class="chart-container"><canvas id="chartTopSearches"></canvas></div></div>
+        <div class="panel"><h3>Recherches par catégorie</h3><div class="chart-container"><canvas id="chartByCategory"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- Produits -->
+    <div class="admin-view" id="adminView-products">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <input type="text" id="adminProductSearch" placeholder="Rechercher..." style="max-width:280px; padding:9px 12px; border-radius:8px; border:1px solid var(--line);">
+        <button class="btn primary" id="btnAddProduct">+ Ajouter un produit</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Code couleur</th><th>Actions</th></tr></thead>
+          <tbody id="adminProductsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Historique des recherches -->
+    <div class="admin-view" id="adminView-searchHistory">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Heure</th><th>Terme</th><th>Catégorie</th><th>Employé</th><th>Résultats</th></tr></thead>
+          <tbody id="searchHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Historique des modifications -->
+    <div class="admin-view" id="adminView-modHistory">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Heure</th><th>Admin</th><th>Action</th><th>Nom</th><th>Prix</th></tr></thead>
+          <tbody id="modHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== MODALES ===================== -->
+<div class="modal-overlay" id="adminLoginModal">
+  <div class="modal-box">
+    <img id="logoImg" src="" alt="Logo" style="width:48px;height:48px;margin-bottom:10px;">
+    <h3>Connexion Administrateur</h3>
+    <div class="form-row">
+      <label>Mot de passe</label>
+      <input type="password" id="adminPasswordInput" placeholder="Entrer le mot de passe">
+    </div>
+    <div class="error-text" id="adminLoginError"></div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="btnCancelAdminLogin">Annuler</button>
+      <button class="btn primary" id="btnSubmitAdminLogin">Se connecter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="productModal">
+  <div class="modal-box">
+    <h3 id="productModalTitle">Ajouter un produit</h3>
+    <div class="form-row"><label>Nom du produit</label><input type="text" id="pf_name"></div>
+    <div class="form-grid-2">
+      <div class="form-row"><label>Prix ($)</label><input type="number" step="0.01" id="pf_price"></div>
+      <div class="form-row"><label>Code couleur</label><input type="color" id="pf_color"></div>
+    </div>
+    <div class="form-row">
+      <label>Catégorie</label>
+      <select id="pf_category"></select>
+      <input type="text" id="pf_newCategory" placeholder="Nom de la nouvelle catégorie" style="margin-top:8px; display:none;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="btnCancelProduct">Annuler</button>
+      <button class="btn primary" id="btnSaveProduct">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
